@@ -1,0 +1,30 @@
+{
+  "rootCause": "The dropdown rendered its heading, divider, and four dropdown items as six direct slotted children of the role=menu container. Although keyboard navigation filtered that slot to wa-dropdown-item elements, the component did not expose explicit set membership for those items, so VoiceOver's automatic position calculation included the non-item slotted children and announced the last item as 6 of 6.",
+  "rootCauseConfidence": "strongly_supported",
+  "supportingEvidence": [
+    "packages/webawesome/src/components/dropdown/dropdown.ts:151-158 filters the menu slot to wa-dropdown-item elements for component behavior.",
+    "packages/webawesome/src/components/dropdown/dropdown.ts:515-531 now assigns aria-posinset and aria-setsize from that filtered item collection whenever slot contents change.",
+    "packages/webawesome/src/components/dropdown/dropdown.test.ts:63-80 covers the reported structure of one heading, one divider, and four menu items and expects positions 1-4 with set size 4."
+  ],
+  "affectedArea": "Web Awesome dropdown accessibility semantics",
+  "changedFiles": [
+    "packages/webawesome/src/components/dropdown/dropdown.ts",
+    "packages/webawesome/src/components/dropdown/dropdown.test.ts"
+  ],
+  "fixSummary": "Set aria-posinset and aria-setsize on each actual dropdown item during menu slot synchronization, using only the already-filtered wa-dropdown-item collection so headings and dividers remain available with their existing semantics but do not affect the announced item count.",
+  "regressionTest": "packages/webawesome/src/components/dropdown/dropdown.test.ts — should exclude labels and dividers from the reported menu item count",
+  "validationsRun": [
+    {
+      "command": "npm run test -- --group dropdown",
+      "passed": false
+    },
+    {
+      "command": "git diff --check",
+      "passed": true
+    }
+  ],
+  "unresolvedRisks": [
+    "The focused dropdown browser test could not run because npm is not installed in the execution environment (command exited 127).",
+    "A macOS VoiceOver behavioral verification was not available in this Linux environment; the regression test verifies the explicit ARIA set metadata that encodes the required 4-of-4 result. No adjacent implementation defect was identified in the investigated path."
+  ]
+}
