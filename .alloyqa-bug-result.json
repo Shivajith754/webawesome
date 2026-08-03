@@ -1,0 +1,47 @@
+{
+  "rootCause": "The role=menu container exposes one raw slot containing the heading, four dropdown items, and divider as six direct slotted children. Although keyboard handling filters this collection to wa-dropdown-item elements, the component did not expose that filtered item set through aria-posinset and aria-setsize, so VoiceOver inferred positions from all six slotted children.",
+  "rootCauseConfidence": "strongly_supported",
+  "supportingEvidence": [
+    "packages/webawesome/src/components/dropdown/dropdown.ts:777-783 places the mixed-content slot directly inside role=menu",
+    "packages/webawesome/src/components/dropdown/dropdown.ts:516-527 filters the slot to dropdown items and now publishes their item-only positions and set size",
+    "packages/webawesome/src/components/dropdown/dropdown.test.ts:63-80 reproduces one heading, four items, and one divider and asserts positions 1-4 with set size 4"
+  ],
+  "affectedArea": "Web Awesome dropdown accessibility metadata",
+  "changedFiles": [
+    "packages/webawesome/src/components/dropdown/dropdown.ts",
+    "packages/webawesome/src/components/dropdown/dropdown.test.ts"
+  ],
+  "fixSummary": "Set aria-posinset and aria-setsize on each top-level dropdown item during the existing slot synchronization, using only wa-dropdown-item elements for the count. Added an exact regression fixture proving the heading and divider do not contribute to the four-item set.",
+  "regressionTest": "packages/webawesome/src/components/dropdown/dropdown.test.ts - should exclude labels and dividers from the menu item count",
+  "validationsRun": [
+    {
+      "command": "node scripts/build.js",
+      "passed": true
+    },
+    {
+      "command": "tsc --project /tmp/dropdown-tsconfig-ac4f19fb.json",
+      "passed": true
+    },
+    {
+      "command": "prettier --check src/components/dropdown/dropdown.ts src/components/dropdown/dropdown.test.ts",
+      "passed": true
+    },
+    {
+      "command": "git diff --check",
+      "passed": true
+    },
+    {
+      "command": "web-test-runner --group dropdown (Chromium CSR configuration)",
+      "passed": false
+    },
+    {
+      "command": "node /tmp/dropdown-browser-check-ac4f19fb.mjs",
+      "passed": false
+    }
+  ],
+  "unresolvedRisks": [
+    "The focused browser runner could not start because this sandbox rejects listening sockets with EPERM; a direct Chromium check was also blocked by the sandbox's process/socket policy.",
+    "The exact macOS VoiceOver announcement was not manually verified in this Linux environment; the regression protects the explicit ARIA position and set-size metadata that produces 4 of 4.",
+    "Nested submenus use a separate slot synchronization path and were outside the ticket's top-level example; their mixed-content item counts remain unverified."
+  ]
+}
