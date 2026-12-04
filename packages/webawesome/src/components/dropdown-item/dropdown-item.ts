@@ -117,7 +117,7 @@ export default class WaDropdownItem extends WebAwesomeElement {
   connectedCallback() {
     super.connectedCallback();
     this.addEventListener?.('click', this.handleHostClick);
-    this.addEventListener?.('mouseenter', this.handleMouseEnter.bind(this));
+    this.addEventListener?.('pointerenter', this.handlePointerEnter);
     this.shadowRoot?.addEventListener?.('click', this.handleClick, { capture: true });
     this.shadowRoot?.addEventListener?.('slotchange', this.handleSlotChange);
   }
@@ -126,7 +126,7 @@ export default class WaDropdownItem extends WebAwesomeElement {
     super.disconnectedCallback();
     this.closeSubmenu();
     this.removeEventListener?.('click', this.handleHostClick);
-    this.removeEventListener?.('mouseenter', this.handleMouseEnter);
+    this.removeEventListener?.('pointerenter', this.handlePointerEnter);
     this.shadowRoot?.removeEventListener?.('click', this.handleClick, { capture: true });
     this.shadowRoot?.removeEventListener?.('slotchange', this.handleSlotChange);
   }
@@ -264,6 +264,11 @@ export default class WaDropdownItem extends WebAwesomeElement {
     this.submenuOpen = false;
     this.setAttribute('aria-expanded', 'false');
 
+    // Hiding a submenu that holds focus drops focus to the body, so return it to this item as ArrowLeft does
+    if (this.getSubmenuItems().some(item => item.matches(':focus-within'))) {
+      this.focus({ preventScroll: true });
+    }
+
     if (!submenu.hidden) {
       await animateWithClass(submenu, 'hide');
       if (submenu?.isConnected) {
@@ -329,13 +334,16 @@ export default class WaDropdownItem extends WebAwesomeElement {
     }
   };
 
-  /** Handles mouse enter to open the submenu */
-  private handleMouseEnter() {
-    if (this.hasSubmenu && !this.disabled) {
+  /** Handles pointer enter to open the submenu on hover */
+  private handlePointerEnter = (event: PointerEvent) => {
+    // Only open on hover from a mouse. Taps on touch devices fire a synthetic mouseenter right before the click, and
+    // opening here would let the click land on the just-opened submenu when it overlaps the item. Touch and pen users
+    // open submenus with the click instead.
+    if (event.pointerType === 'mouse' && this.hasSubmenu && !this.disabled) {
       this.notifyParentOfOpening();
       this.submenuOpen = true;
     }
-  }
+  };
 
   render() {
     return html`
@@ -401,7 +409,7 @@ export default class WaDropdownItem extends WebAwesomeElement {
               <slot name="submenu"></slot>
             </div>
           `
-        : ''}
+        : html`<slot name="submenu" hidden></slot>`}
     `;
   }
 }
